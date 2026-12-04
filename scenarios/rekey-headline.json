@@ -1,0 +1,149 @@
+{
+  "name": "headline-rekey-rename-hardlink-key-removal",
+  "description": "fscrypt 风格重钥演练：/vault 策略从旧主密钥 k-old 切换到 k-new；旧 inode 仍绑定 k-old；应用重命名/跨目录移动后按路径策略查钥失败；包含硬链接、空目录、部分迁移、错误策略与旧 key 移除。",
+  "simulationNotice": "所有文件系统状态（密钥材料、描述符、策略、inode 上下文、目录项、事件）均为 Node.js 内存模拟，不操作真实 fscrypt、内核 keyring 或磁盘。",
+  "keys": [
+    {
+      "id": "k-old",
+      "label": "旧主密钥（轮换前）",
+      "version": 1,
+      "status": "active",
+      "secretHex": "6f6c642d6d61737465722d6b65792d3030312d616263646566303132333435"
+    },
+    {
+      "id": "k-gone",
+      "label": "遗留密钥（已从 keyring 移除，材料仅用于模拟恢复）",
+      "version": 1,
+      "status": "removed",
+      "secretHex": "676f6e652d6d61737465722d6b65792d3030332d616263646566303132333437"
+    }
+  ],
+  "directories": [
+    "/",
+    "/vault",
+    "/vault/archive",
+    "/vault/empty",
+    "/vault/partial",
+    "/vault/stale",
+    "/vault/broken",
+    "/vault/temp"
+  ],
+  "policies": [
+    { "path": "/vault", "keyId": "k-old" },
+    { "path": "/vault/archive", "keyId": "k-old" },
+    { "path": "/vault/empty", "keyId": "k-old" },
+    { "path": "/vault/partial", "keyId": "k-old" },
+    { "path": "/vault/stale", "keyId": "k-old" },
+    { "path": "/vault/broken", "keyId": "k-gone" }
+  ],
+  "files": [
+    {
+      "path": "/vault/report-q1.txt",
+      "ino": 1001,
+      "keyId": "k-old",
+      "nonce": "0102030405060708090a0b0c0d0e0f10",
+      "version": 1
+    },
+    {
+      "path": "/vault/old-manual.txt",
+      "ino": 1002,
+      "keyId": "k-old",
+      "nonce": "1112131415161718191a1b1c1d1e1f20",
+      "version": 2
+    },
+    {
+      "path": "/vault/delete-me.txt",
+      "ino": 1003,
+      "keyId": "k-old",
+      "nonce": "2122232425262728292a2b2c2d2e2f30",
+      "version": 1
+    },
+    {
+      "path": "/vault/shared-a.txt",
+      "ino": 1004,
+      "keyId": "k-old",
+      "nonce": "3132333435363738393a3b3c3d3e3f40",
+      "version": 4
+    },
+    {
+      "path": "/vault/shared-b.txt",
+      "ino": 1004,
+      "keyId": "k-old"
+    },
+    {
+      "path": "/vault/partial/migrated.txt",
+      "ino": 1005,
+      "keyId": "k-old",
+      "nonce": "4142434445464748494a4b4c4d4e4f50",
+      "version": 3
+    },
+    {
+      "path": "/vault/partial/pending.txt",
+      "ino": 1006,
+      "keyId": "k-old",
+      "nonce": "5152535455565758595a5b5c5d5e5f60",
+      "version": 2
+    },
+    {
+      "path": "/vault/stale/legacy.txt",
+      "ino": 1007,
+      "keyId": "k-old",
+      "nonce": "6162636465666768696a6b6c6d6e6f70",
+      "version": 5
+    },
+    {
+      "path": "/vault/broken/broken.txt",
+      "ino": 1008,
+      "keyId": "k-gone",
+      "nonce": "7172737475767778797a7b7c7d7e7f80",
+      "version": 1
+    },
+    {
+      "path": "/vault/temp/last-link.txt",
+      "ino": 1009,
+      "keyId": "k-old",
+      "nonce": "8182838485868788898a8b8c8d8e8f90",
+      "version": 1
+    }
+  ],
+  "events": [
+    {
+      "type": "key:rotate",
+      "keyId": "k-new",
+      "label": "新主密钥（轮换后）",
+      "version": 2,
+      "replaces": "k-old",
+      "scope": ["/vault"],
+      "secretHex": "6e65772d6d61737465722d6b65792d3030322d616263646566303132333436"
+    },
+    { "type": "policy:set", "path": "/vault", "keyId": "k-new" },
+    { "type": "policy:set", "path": "/vault/archive", "keyId": "k-new" },
+    { "type": "policy:set", "path": "/vault/partial", "keyId": "k-new" },
+    { "type": "policy:set", "path": "/vault/empty", "keyId": "k-new" },
+    {
+      "type": "rename",
+      "from": "/vault/report-q1.txt",
+      "to": "/vault/report-q1-renamed.txt"
+    },
+    {
+      "type": "link",
+      "path": "/vault/report-q1-renamed.txt",
+      "linkPath": "/vault/archive/report-q1-hardlink.txt"
+    },
+    {
+      "type": "rename",
+      "from": "/vault/old-manual.txt",
+      "to": "/vault/archive/old-manual-moved.txt"
+    },
+    { "type": "delete", "path": "/vault/shared-b.txt" },
+    { "type": "delete", "path": "/vault/delete-me.txt" },
+    { "type": "delete", "path": "/vault/temp/last-link.txt" },
+    {
+      "type": "migrate",
+      "path": "/vault/partial/migrated.txt",
+      "keyId": "k-new",
+      "nonce": "a0a1a2a3a4a5a6a7a8a9aaabacadaeaf"
+    },
+    { "type": "key:remove", "keyId": "k-old" }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "filesystem-fscrypt-key-rotation-validator",
+  "version": "1.0.0",
+  "description": "Simulated fscrypt key-rotation / rekey validator: directory policies, inode-bound keys, rename/link/delete events and recovery ordering. All filesystem state is simulated.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "fscrypt-rekey-sim": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/cli.js scenarios/rekey-headline.json",
+    "recover": "node src/cli.js scenarios/rekey-headline.json --recover"
+  }
+}
